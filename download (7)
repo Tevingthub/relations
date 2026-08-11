@@ -1,0 +1,112 @@
+@extends('layouts.app')
+
+@section('content')
+    @if (session('success'))
+        <div class="alert">{{ session('success') }}</div>
+    @endif
+
+    @if (session('error'))
+        <div class="alert" style="border-color: var(--danger); color: #f87171;">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    <div class="card-form">
+        <h2>Criar Novo Post</h2>
+
+        <form action="{{ route('posts.store') }}" method="POST">
+            @csrf
+
+            <div class="form-group">
+                <label for="conteudo">O que você está pensando?</label>
+                <textarea
+                    class="form-control"
+                    name="conteudo"
+                    id="conteudo"
+                    rows="5"
+                    placeholder="Escreva seu post aqui..."
+                    required
+                >{{ old('conteudo') }}</textarea>
+
+                @error('conteudo')
+                    <div style="color: #f87171;">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <button type="submit" class="btn btn-primary">Publicar Post</button>
+        </form>
+    </div>
+
+    @forelse ($posts as $post)
+        <article class="card-form" style="margin-top: 24px; max-width: none;">
+            <p style="margin-bottom: 8px;">
+                <strong style="color: var(--text-color);">{{ $post->user->name }}</strong>
+                · {{ $post->created_at->diffForHumans() }}
+            </p>
+
+            <p style="color: var(--text-color); white-space: pre-wrap;">{{ $post->conteudo }}</p>
+
+            @if (auth()->id() === $post->user_id)
+                <div class="form-actions" style="justify-content: flex-start;">
+                    <a href="{{ route('posts.edit', $post) }}" class="btn btn-secondary">Editar</a>
+
+                    <form action="{{ route('posts.destroy', $post) }}" method="POST">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-danger">Apagar post</button>
+                    </form>
+                </div>
+            @endif
+
+            <section style="border-top: 1px solid var(--border-color); margin-top: 24px; padding-top: 20px;">
+                <h3>Comentários</h3>
+
+                <form action="{{ route('comentarios.store', $post) }}" method="POST">
+                    @csrf
+
+                    <div class="form-group">
+                        <label for="comentario-{{ $post->id }}">Adicionar comentário</label>
+                        <textarea
+                            class="form-control"
+                            id="comentario-{{ $post->id }}"
+                            name="comentario"
+                            rows="2"
+                            maxlength="1000"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Comentar</button>
+                </form>
+
+                @forelse ($post->comentarios as $comentario)
+                    <div style="background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-top: 14px;">
+                        <p>
+                            <strong style="color: var(--text-color);">{{ $comentario->user->name }}</strong>
+                            · {{ $comentario->created_at->diffForHumans() }}
+                        </p>
+                        <p style="color: var(--text-color); white-space: pre-wrap;">{{ $comentario->conteudo }}</p>
+
+                        @if (auth()->id() === $comentario->user_id)
+                            <form
+                                action="{{ route('comentarios.destroy', $comentario) }}"
+                                method="POST"
+                                style="margin-top: 10px;"
+                            >
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-danger">Apagar comentário</button>
+                            </form>
+                        @endif
+                    </div>
+                @empty
+                    <p style="margin-top: 14px;">Nenhum comentário ainda.</p>
+                @endforelse
+            </section>
+        </article>
+    @empty
+        <div class="card-form" style="margin-top: 24px; text-align: center;">
+            <h2>Nenhum post por aqui...</h2>
+        </div>
+    @endforelse
+@endsection
